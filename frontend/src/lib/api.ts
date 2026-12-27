@@ -1,0 +1,2 @@
+const API=process.env.NEXT_PUBLIC_API_URL||"http://localhost:8000/api/v1";
+export async function api(path:string,options:RequestInit={}){const h=new Headers(options.headers);h.set("Content-Type","application/json");if(typeof window!=="undefined"){const t=localStorage.getItem("boc_token");if(t)h.set("Authorization",`Bearer ${t}`)}const r=await fetch(API+path,{...options,headers:h,cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.detail||"Request failed");return d}

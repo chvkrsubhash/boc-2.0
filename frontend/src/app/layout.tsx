@@ -1,0 +1,1 @@
+import "./globals.css"; export const metadata={title:"BOC 2.0 | Banking Simulator",description:"Educational banking simulator"}; export default function RootLayout({children}:{children:React.ReactNode}){return <html lang="en"><body>{children}</body></html>}
