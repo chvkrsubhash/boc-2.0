@@ -4,6 +4,7 @@ from fastapi import FastAPI,Depends,HTTPException,Header
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel,EmailStr,Field
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy import select,func
 from app.core import settings
 from app.db import Base,engine,get_db
@@ -31,10 +32,14 @@ def register(data:Register,db:Session=Depends(get_db)):
     email=str(data.email).lower()
     if db.scalar(select(User).where(User.email==email)): raise HTTPException(409,"Email already registered")
     u=User(name=data.name.strip(),email=email,password_hash=hash_password(data.password),role=Role.CUSTOMER)
-    db.add(u); db.flush()
     acct="BOC"+"".join(secrets.choice(string.digits) for _ in range(12))
-    db.add(Account(user_id=u.id,account_number=acct,account_type=data.account_type,balance=Decimal("0.00")))
-    db.commit()
+    try:
+        db.add(u); db.flush()
+        db.add(Account(user_id=u.id,account_number=acct,account_type=data.account_type,balance=Decimal("0.00")))
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409,"Email already registered")
     return {"message":"Account created. Please sign in.","account_number":acct}
 @app.post("/api/v1/auth/login")
 def login(data:Login,db:Session=Depends(get_db)):
